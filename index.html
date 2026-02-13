@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Hakan ❤️ Nisa</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins&family=Great+Vibes&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Poppins;
+}
+
+body{
+background:linear-gradient(135deg,#212121,#650000);
+min-height:100vh;
+color:white;
+overflow-y:auto;
+}
+
+
+.container{
+max-width:900px;
+margin:auto;
+padding:40px;
+text-align:center;
+}
+
+.title{
+font-family:Great Vibes;
+font-size:60px;
+margin-bottom:10px;
+}
+
+.card{
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(10px);
+border-radius:20px;
+padding:40px;
+min-height:450px;
+display:flex;
+flex-direction:column;
+justify-content:center;
+}
+
+.content{
+font-size:18px;
+line-height:1.8;
+min-height:170px;
+white-space:pre-line;
+}
+
+.btn{
+margin-top:25px;
+padding:12px 30px;
+border:none;
+border-radius:50px;
+background:#ff2d55;
+color:white;
+font-size:18px;
+cursor:pointer;
+display:none;
+}
+
+/* Quiz */
+
+.options{
+margin-top:25px;
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:15px;
+}
+
+.option{
+background:#ff2d55;
+padding:12px;
+border-radius:10px;
+cursor:pointer;
+transition:.3s;
+}
+
+.option:hover{
+transform:scale(1.05);
+}
+
+.option.disabled{
+background:gray;
+opacity:0.6;
+cursor:not-allowed;
+}
+
+/* Mesaj */
+
+#message{
+margin-top:15px;
+font-size:18px;
+min-height:25px;
+}
+
+/* Kart */
+
+#resultCard{
+background:rgba(0,0,0,0.85);
+padding:25px;
+border-radius:15px;
+margin-top:20px;
+display:none;
+animation:pop .4s;
+}
+
+@keyframes pop{
+from{transform:scale(0.7);opacity:0}
+to{transform:scale(1);opacity:1}
+}
+
+
+
+.music-player{
+background:#121212;
+border-radius:20px;
+padding:25px;
+color:white;
+max-width:320px;
+margin:auto;
+box-shadow:0 0 30px rgba(0,0,0,0.5);
+}
+
+.music-player img{
+width:100%;
+border-radius:15px;
+margin-bottom:15px;
+}
+
+.music-player h3{
+margin:5px 0;
+}
+
+.music-player p{
+font-size:14px;
+color:#aaa;
+}
+
+.controls{
+margin-top:15px;
+display:flex;
+justify-content:center;
+gap:20px;
+}
+
+.controls button{
+background:#1db954;
+border:none;
+color:black;
+width:50px;
+height:50px;
+border-radius:50%;
+font-size:20px;
+cursor:pointer;
+}
+
+.progress-container{
+width:100%;
+height:6px;
+background:#333;
+border-radius:5px;
+margin-top:15px;
+cursor:pointer;
+}
+
+.progress{
+height:100%;
+width:0%;
+background:#1db954;
+border-radius:5px;
+}
+
+.playing{
+margin-top:10px;
+font-size:14px;
+color:#1db954;
+}
+
+.fullscreen-player{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:#121212;
+display:flex;
+justify-content:center;
+align-items:center;
+z-index:9999;
+padding:20px;
+}
+
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1 class="title">Hakan ❤️ Nisa</h1>
+<h2>14 Şubat sevgililer günün kutlu olsun yavrum</h2>
+
+<div class="card">
+
+<div class="content" id="content"></div>
+
+<div class="options" id="options"></div>
+
+<p id="message"></p>
+
+<div id="resultCard">
+<p>Yanlış 😄</p>
+<p>Doğru cevabı görmek ister misin?</p>
+<button class="btn" id="showAnswer" style="display:inline-block">Gör</button>
+</div>
+
+<p style="font-size: 25px;" id="finalText"></p>
+<p id="lastText"></p>
+
+<button class="btn" id="finalBtn" onclick="showLast()" style="display:none">
+İlerle ❤️
+</button>
+
+<button class="btn" id="musicBtn" onclick="showMusic()" style="display:none">
+Devam 🎵
+</button>
+
+
+
+<button class="btn" id="mainBtn" onclick="nextStep()">Devam ❤️</button>
+
+</div>
+
+</div>
+
+<script>
+
+/* ===== METİNLER ===== */
+
+const story = `
+Bundan tam 6 yıl önce bir oyunda tanıştık. Uzaktan sevdik, uzaktan güldük, uzaktan özledik. 
+Bazen tartıştık, bazen ayrıldık ama hiçbir zaman kopamadık. Çünkü kalplerimiz hep birdi.
+
+Yan yana olamasak da, sarılamasak da, dokunamasak da sevgimiz hiç eksilmedi.
+
+Mesafeler bizi ayıramadı, aşkımızı bitiremedi.
+
+Sonsuza kadar seninleyim Nisa 🤍
+`;
+
+
+/* ===== DEĞİŞKENLER ===== */
+
+let step = 0;
+let selectedCount = 0;
+
+const content = document.getElementById("content");
+const btn = document.getElementById("mainBtn");
+const options = document.getElementById("options");
+const message = document.getElementById("message");
+
+
+/* ===== BAŞLANGIÇ ===== */
+
+typeText(story);
+
+
+/* ===== YAZI ANİMASYONU ===== */
+
+function typeText(text){
+
+btn.style.display="none";
+content.innerHTML="";
+
+let i=0;
+
+const interval=setInterval(()=>{
+
+content.innerHTML+=text.charAt(i);
+i++;
+
+if(i>=text.length){
+clearInterval(interval);
+btn.style.display="inline-block";
+}
+
+},35);
+
+}
+
+
+/* ===== BUTON ===== */
+
+function nextStep(){
+
+// Hikaye → Mesafe
+if(step===0){
+showDistance();
+btn.innerText="Devam ➜";
+step=1;
+}
+
+// Mesafe → Quiz
+else if(step===1){
+startQuiz();
+btn.style.display="none";
+step=2;
+}
+
+}
+
+
+/* ===== MESAFE ===== */
+
+function showDistance(){
+
+btn.style.display="none";
+content.innerHTML="";
+
+let current=0;
+
+const interval=setInterval(()=>{
+
+current++;
+
+content.innerHTML=`
+📍 Mesafemiz: ${current},02 km
+
+Mesafemiz aşkımıza engel değil ❤️
+`;
+
+if(current>=134){
+
+clearInterval(interval);
+
+content.innerHTML=`
+📍 Mesafemiz: 134,02 km
+
+Mesafemiz aşkımıza engel değil ❤️
+`;
+
+btn.style.display="inline-block";
+}
+
+},25);
+
+}
+
+
+/* ===== QUIZ ===== */
+
+function startQuiz(){
+
+content.innerHTML="💖 En sevdiğim tatlı hangisi? 💖";
+
+options.innerHTML="";
+message.innerText="";
+selectedCount=0;
+
+document.getElementById("finalText").innerHTML="";
+document.getElementById("resultCard").style.display="none";
+
+const data=[
+"A) Baklava",
+"B) Supangle",
+"C) Ekler",
+"D) Traliçe"
+];
+
+data.forEach(text=>{
+
+const div=document.createElement("div");
+div.className="option";
+div.innerText=text;
+
+div.onclick=()=>selectOption(div);
+
+options.appendChild(div);
+
+});
+
+}
+
+
+/* ===== SEÇİM ===== */
+
+function selectOption(btn){
+
+if(btn.classList.contains("disabled")) return;
+
+btn.classList.add("disabled");
+btn.style.pointerEvents="none";
+
+selectedCount++;
+
+// İlk 3 yanlış
+if(selectedCount < 4){
+message.innerText="❌ Yanlış, başka şık seç";
+}
+
+// 4. yanlış → kart
+if(selectedCount === 4){
+message.innerText="";
+document.getElementById("resultCard").style.display="block";
+}
+
+}
+
+
+/* ===== KART BUTONU ===== */
+
+document.getElementById("showAnswer").addEventListener("click",()=>{
+
+document.getElementById("resultCard").style.display="none";
+
+document.getElementById("finalText").innerHTML=`
+💖 En sevdiğim tatlı sensin yavrum 💖<br>
+çok tatlısın 😘
+`;
+
+options.innerHTML="";
+
+// İlerle butonu aç
+document.getElementById("finalBtn").style.display="inline-block";
+
+});
+function showLast(){
+
+// Önceki her şeyi temizle
+content.innerHTML="";
+options.innerHTML="";
+message.innerHTML="";
+document.getElementById("finalText").innerHTML="";
+
+// Butonu gizle
+document.getElementById("finalBtn").style.display="none";
+
+// SON SÖZÜ BURAYA YAZ
+content.innerHTML=`
+Keşke şuan yanında olsaydım ve sana sarılabilseydim sevgilim ama olmadı. Kavuşacağımız gün geldiğinde bunların,hepsinin acısını çıkaracağız merak etme. Seni Çok Seviyorum... ❤️
+`;
+// Müzik butonunu aç
+document.getElementById("musicBtn").style.display="inline-block";
+}
+
+function showMusic(){
+
+// Tam ekran katmanı oluştur
+const overlay = document.createElement("div");
+overlay.className="fullscreen-player";
+overlay.id="musicOverlay";
+
+overlay.innerHTML=`
+
+<div class="music-player">
+
+<h3>Bizim Şarkımız ❤️</h3>
+<p>Hakan & Nisa</p>
+
+<audio id="song" autoplay>
+  <source src="sony.mp3" type="audio/mpeg">
+</audio>
+
+<div class="progress-container" onclick="setProgress(event)">
+  <div class="progress" id="progress"></div>
+</div>
+
+<div class="playing" id="playingText">
+🎵 Şu an çalıyor...
+</div>
+
+<div class="controls">
+  <button onclick="togglePlay()" id="playBtn">⏸</button>
+</div>
+
+<button class="btn" id="letterBtn" onclick="showLetter()" 
+style="display:inline-block;margin-top:15px">
+İlerle ❤️
+</button>
+
+
+</div>
+
+`;
+
+// Sayfaya ekle
+document.body.appendChild(overlay);
+
+// Başlat
+initMusic();
+
+}
+
+
+function togglePlay(){
+
+const song = document.getElementById("song");
+
+if(song.paused){
+song.play();
+}else{
+song.pause();
+}
+
+}
+
+
+let song, progress, playBtn, playingText;
+
+function initMusic(){
+
+song = document.getElementById("song");
+progress = document.getElementById("progress");
+playBtn = document.getElementById("playBtn");
+playingText = document.getElementById("playingText");
+
+// Müzik ilerledikçe bar dolsun
+song.addEventListener("timeupdate", updateProgress);
+
+// Bitince yazı değişsin
+song.addEventListener("ended", ()=>{
+playingText.innerText="💖 Şarkımız bitti...";
+playBtn.innerText="▶";
+});
+
+}
+
+
+// Play / Pause
+function togglePlay(){
+
+if(song.paused){
+
+song.play();
+playBtn.innerText="⏸";
+playingText.innerText="🎵 Şu an çalıyor...";
+
+}else{
+
+song.pause();
+playBtn.innerText="▶";
+playingText.innerText="⏸ Duraklatıldı";
+
+}
+
+}
+
+
+// Bar güncelle
+function updateProgress(){
+
+const percent = (song.currentTime / song.duration) * 100;
+
+progress.style.width = percent + "%";
+
+}
+
+
+// Bara tıklayınca ileri sar
+function setProgress(e){
+
+const width = e.currentTarget.clientWidth;
+const clickX = e.offsetX;
+const duration = song.duration;
+
+song.currentTime = (clickX / width) * duration;
+
+}
+function closePlayer(){
+
+const overlay=document.getElementById("musicOverlay");
+
+if(overlay){
+overlay.remove();
+song.pause();
+}
+
+}
+function showLetter(){
+
+// Player’ı kapat
+const overlay = document.getElementById("musicOverlay");
+if(overlay){
+  overlay.remove();
+  song.pause();
+}
+
+// Ekranı temizle
+content.innerHTML="";
+options.innerHTML="";
+message.innerHTML="";
+
+// TÜM butonları gizle
+document.getElementById("mainBtn").style.display="none";
+document.getElementById("finalBtn").style.display="none";
+document.getElementById("musicBtn").style.display="none";
+
+// Mektup metni (BURAYI DEĞİŞTİR)
+const letter = `
+
+Nisa’m ❤️
+
+Seni sadece bu 14 şubatta değil,
+Her gün, her saat, her dakika seveceğim.
+sonsuza dek...
+
+Mesafeler bizi ayıramadı,
+zorluklar vazgeçiremedi…
+
+Çünkü seni çok seviyorum.
+
+Sonsuza kadar seninleyim 💖
+`;
+
+// Yazı animasyonu
+let i = 0;
+content.innerHTML="";
+
+const interval = setInterval(()=>{
+
+content.innerHTML += letter.charAt(i);
+i++;
+
+if(i >= letter.length){
+  clearInterval(interval);
+
+    // Yazı bitince indirme butonu ekle
+  showDownloadButton();
+}
+
+},40);
+
+}
+
+
+
+function showDownloadButton(){
+
+
+btn.innerText = "🎵 Şarkıyı indirmek için tıkla";
+
+
+const btn = document.getElementById("downloadBtn");
+
+btn.addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = "sony.mp3";
+  link.download = "Sarkımız.mp3";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+});
+
+
+btn.style.display = "inline-block";
+btn.style.marginTop = "30px";
+btn.style.padding = "12px 25px";
+btn.style.background = "#1DB954";
+btn.style.color = "white";
+btn.style.textDecoration = "none";
+btn.style.borderRadius = "30px";
+btn.style.fontSize = "16px";
+btn.style.fontWeight = "bold";
+btn.style.boxShadow = "0 4px 10px rgba(0,0,0,0.3)";
+btn.style.transition = "0.3s";
+
+btn.onmouseover = ()=>{
+  btn.style.transform="scale(1.05)";
+};
+
+btn.onmouseout = ()=>{
+  btn.style.transform="scale(1)";
+};
+
+// Ekrana ekle
+content.appendChild(btn);
+
+}
+
+</script>
+
+</body>
+</html>
+
